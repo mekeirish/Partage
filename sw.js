@@ -1,5 +1,5 @@
 const PREFIX="Partage-";
-const CACHE="Partage-v1797172739281";
+const CACHE="Partage-v1797174426930";
 const ASSETS=['./','./index.html','./manifest.json','./icon.png','./icon-192.png'];
 self.addEventListener('install',e=>{
 self.skipWaiting();

@@ -5,25 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Partage</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, sans-serif; background: #f3f4f6; color: #111; }
-  header { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
-  header h1 { font-size: 1.15rem; margin: 0; }
-  #gear { background: none; border: none; font-size: 1.6rem; cursor: pointer; padding: 4px 8px; }
-  main { max-width: 640px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
-  .card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); display: grid; gap: 10px; }
+  :root { --bg:#0f172a; --card:#1e293b; --card2:#273449; --text:#f1f5f9; --muted:#94a3b8; --accent:#6366f1; --accent2:#8b5cf6; --danger:#ef4444; --radius:16px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(15,23,42,.92); backdrop-filter: blur(10px); border-bottom: 1px solid #334155; }
+  header h1 { font-size: 1.2rem; margin: 0; font-weight: 700; letter-spacing: .2px; }
+  #gear { width: 44px; height: 44px; border: none; border-radius: 50%; background: var(--card); color: var(--text); font-size: 1.3rem; cursor: pointer; transition: transform .25s, background .2s; }
+  #gear:active { transform: rotate(90deg) scale(.92); background: var(--card2); }
+  #loader { position: fixed; top: 0; left: 0; right: 0; height: 4px; overflow: hidden; display: none; z-index: 20; background: rgba(99,102,241,.2); }
+  #loader.on { display: block; }
+  #loader::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)); animation: slide 1s infinite linear; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+  .card { background: var(--card); border: 1px solid #334155; border-radius: var(--radius); padding: 16px; display: grid; gap: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.25); animation: pop .3s ease; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .top { display: flex; align-items: center; gap: 12px; }
+  .ico { flex: none; width: 48px; height: 48px; display: grid; place-items: center; font-size: 1.5rem; border-radius: 14px; background: linear-gradient(135deg, rgba(99,102,241,.25), rgba(139,92,246,.25)); }
   .name { font-weight: 600; word-break: break-all; }
-  .meta { font-size: .85rem; color: #666; }
-  .btn { display: block; width: 100%; padding: 12px; border: none; border-radius: 10px; background: #2563eb; color: #fff; font-size: 1rem; cursor: pointer; }
-  .btn.secondary { background: #e5e7eb; color: #111; }
-  .btn:disabled { background: #9ca3af; cursor: default; }
-  .empty { text-align: center; color: #777; padding: 40px 0; }
-  #overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  .meta { font-size: .82rem; color: var(--muted); margin-top: 2px; }
+  .actions { display: grid; gap: 10px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; border: none; border-radius: 14px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; box-shadow: 0 6px 16px rgba(99,102,241,.35); transition: transform .12s, filter .2s; }
+  .btn:active { transform: scale(.97); filter: brightness(.92); }
+  .btn.secondary { background: var(--card2); color: var(--text); box-shadow: none; border: 1px solid #475569; }
+  .btn.danger { background: transparent; color: #fca5a5; border: 1px solid rgba(239,68,68,.5); box-shadow: none; }
+  .btn.danger:active { background: rgba(239,68,68,.15); }
+  .btn:disabled { background: #475569; box-shadow: none; opacity: .7; cursor: default; }
+  .empty { text-align: center; color: var(--muted); padding: 50px 0; }
+  #overlay { position: fixed; inset: 0; background: rgba(2,6,23,.75); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
   #overlay.open { display: flex; }
-  .modal { background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 420px; display: grid; gap: 10px; }
-  .modal h2 { margin: 0; font-size: 1.1rem; }
-  input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; }
-  #status { min-height: 1.3em; font-size: .9rem; text-align: center; color: #333; }
+  .modal { background: var(--card); border: 1px solid #334155; border-radius: 20px; padding: 20px; width: 100%; max-width: 420px; display: grid; gap: 12px; animation: pop .25s ease; }
+  .modal h2 { margin: 0; font-size: 1.15rem; }
+  .modal label { font-size: .85rem; color: var(--muted); }
+  .modal hr { width: 100%; border: none; border-top: 1px solid #334155; margin: 4px 0; }
+  input { width: 100%; padding: 12px; border: 1px solid #475569; border-radius: 12px; background: var(--bg); color: var(--text); font-size: 1rem; }
+  input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  input[type=file]::file-selector-button { margin-right: 10px; padding: 8px 12px; border: none; border-radius: 10px; background: var(--card2); color: var(--text); cursor: pointer; }
+  #status { min-height: 1.3em; font-size: .9rem; text-align: center; color: var(--text); }
 </style>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <meta property="og:title" content="Partage">
@@ -40,7 +57,7 @@
 <meta name="twitter:card" content="summary">
 <meta property="og:url" content="https://mekeirish.github.io/Partage/">
 <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#050608">
+<meta name="theme-color" content="#314054">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="./icon.png">
@@ -58,6 +75,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="./splash-640x1136.png">
 </head>
 <body>
+<div id="loader"></div>
 <header>
   <h1>📁 Fichiers partagés</h1>
   <button id="gear" title="Réglages">⚙️</button>
@@ -100,6 +118,8 @@ const CATEGORIES = {
   archives:  ["zip", "rar", "7z", "tar", "gz"],
 };
 
+const ICONS = { exe: "⚙️", images: "🖼️", audio: "🎵", video: "🎬", documents: "📄", archives: "🗜️", autres: "📦" };
+
 // ---------- Utilitaires ----------
 const $ = id => document.getElementById(id);
 const getToken = () => localStorage.getItem("ghToken");
@@ -107,6 +127,13 @@ const setStatus = msg => $("status").textContent = msg;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const encPath = p => p.split("/").map(encodeURIComponent).join("/");
 const fmtSize = b => b < 1024 ? b + " o" : b < 1048576 ? (b / 1024).toFixed(1) + " Ko" : (b / 1048576).toFixed(1) + " Mo";
+
+let busyCount = 0;
+function busy(on) {
+  busyCount += on ? 1 : -1;
+  if (busyCount < 0) busyCount = 0;
+  $("loader").classList.toggle("on", busyCount > 0);
+}
 
 function categoryOf(name) {
   const ext = name.includes(".") ? name.split(".").pop().toLowerCase() : "";
@@ -136,6 +163,7 @@ const fileToB64 = file => new Promise((res, rej) => {
 // ---------- Affichage (public, sans token) ----------
 async function loadList() {
   $("list").innerHTML = '<div class="empty">Chargement…</div>';
+  busy(true);
   try {
     const r = await fetch(RAW + INDEX + "?t=" + Date.now(), { cache: "no-store" });
     if (r.status === 404) return render([]);
@@ -143,6 +171,8 @@ async function loadList() {
     render(await r.json());
   } catch (e) {
     $("list").innerHTML = `<div class="empty">Impossible de charger la liste (${esc(e.message)})</div>`;
+  } finally {
+    busy(false);
   }
 }
 
@@ -153,19 +183,30 @@ function render(items) {
     list.innerHTML = '<div class="empty">Aucun fichier pour le moment.</div>';
     return;
   }
+  const owner = !!getToken();
   items.slice().reverse().forEach(it => {
     const card = document.createElement("div");
     card.className = "card";
     card.innerHTML = `
-      <div class="name">${esc(it.name)}</div>
-      <div class="meta">${fmtSize(it.size)} · ${new Date(it.date).toLocaleString("fr-FR")}</div>
-      <button class="btn">⬇️ Télécharger</button>`;
-    card.querySelector("button").onclick = () => download(it);
+      <div class="top">
+        <div class="ico">${ICONS[categoryOf(it.name)] || "📄"}</div>
+        <div>
+          <div class="name">${esc(it.name)}</div>
+          <div class="meta">${fmtSize(it.size)} · ${new Date(it.date).toLocaleString("fr-FR")}</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn dl">⬇️ Télécharger</button>
+        ${owner ? '<button class="btn danger del">🗑️ Supprimer</button>' : ""}
+      </div>`;
+    card.querySelector(".dl").onclick = () => download(it);
+    if (owner) card.querySelector(".del").onclick = () => removeFile(it);
     list.appendChild(card);
   });
 }
 
 async function download(it) {
+  busy(true);
   try {
     const r = await fetch(RAW + encPath(it.path) + "?t=" + Date.now());
     if (!r.ok) throw new Error("HTTP " + r.status);
@@ -177,6 +218,8 @@ async function download(it) {
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   } catch (e) {
     alert("Téléchargement impossible : " + e.message);
+  } finally {
+    busy(false);
   }
 }
 
@@ -209,6 +252,14 @@ async function putFile(path, b64, message, sha) {
   }
 }
 
+async function deleteFile(path, sha, message) {
+  const r = await gh(encPath(path), { method: "DELETE", body: JSON.stringify({ message, sha, branch: BRANCH }) });
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error(j.message || "GitHub " + r.status);
+  }
+}
+
 async function readIndex() {
   const r = await gh(encPath(INDEX) + "?ref=" + BRANCH);
   if (r.status === 404) return { items: [], sha: null };
@@ -227,6 +278,7 @@ async function upload() {
   const path = `${categoryOf(file.name)}/${safe}`;
 
   $("uploadBtn").disabled = true;
+  busy(true);
   try {
     setStatus("Lecture du fichier…");
     const b64 = await fileToB64(file);
@@ -247,8 +299,29 @@ async function upload() {
   } catch (e) {
     setStatus("❌ " + e.message);
   } finally {
+    busy(false);
     $("uploadBtn").disabled = false;
   }
+}
+
+async function removeFile(it) {
+  if (!getToken()) return;
+  if (!confirm(`Supprimer « ${it.name} » ? Cette action est définitive.`)) return;
+
+  busy(true);
+  try {
+    const sha = await getSha(it.path);
+    if (sha) await deleteFile(it.path, sha, `Suppression ${it.name}`);
+
+    const idx = await readIndex();
+    const items = idx.items.filter(i => i.path !== it.path);
+    await putFile(INDEX, utf8ToB64(JSON.stringify(items, null, 2)), `Index : suppression ${it.name}`, idx.sha);
+  } catch (e) {
+    alert("Suppression impossible : " + e.message);
+  } finally {
+    busy(false);
+  }
+  loadList();
 }
 
 // ---------- Interface ----------
@@ -264,6 +337,7 @@ $("saveToken").onclick = () => {
   localStorage.setItem("ghToken", t);
   $("token").value = "";
   setStatus("✅ Token enregistré sur cet appareil.");
+  loadList();
 };
 $("uploadBtn").onclick = upload;
 
@@ -453,7 +527,7 @@ input,textarea,[contenteditable="true"]{
 
 <script>
 (function(){
-  var DARK = '#050608';
+  var DARK = '#314054';
   var LIGHT = '#ffffff';
   var mq = window.matchMedia('(prefers-color-scheme: dark)');
   function apply(){
