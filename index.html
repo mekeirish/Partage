@@ -10,9 +10,12 @@
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
   header { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(15,23,42,.92); backdrop-filter: blur(10px); border-bottom: 1px solid #334155; }
   header h1 { font-size: 1.2rem; margin: 0; font-weight: 700; letter-spacing: .2px; }
+  .head-right { display: flex; align-items: center; gap: 10px; }
+  .badge { display: none; padding: 4px 10px; border-radius: 999px; background: rgba(99,102,241,.2); color: #c7d2fe; font-size: .75rem; font-weight: 600; }
+  .badge.on { display: inline-block; }
   #gear { width: 44px; height: 44px; border: none; border-radius: 50%; background: var(--card); color: var(--text); font-size: 1.3rem; cursor: pointer; transition: transform .25s, background .2s; }
   #gear:active { transform: rotate(90deg) scale(.92); background: var(--card2); }
-  #loader { position: fixed; top: 0; left: 0; right: 0; height: 4px; overflow: hidden; display: none; z-index: 20; background: rgba(99,102,241,.2); }
+  #loader { position: fixed; top: 0; left: 0; right: 0; height: 4px; overflow: hidden; display: none; z-index: 30; background: rgba(99,102,241,.2); }
   #loader.on { display: block; }
   #loader::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)); animation: slide 1s infinite linear; }
   @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
@@ -23,6 +26,12 @@
   .ico { flex: none; width: 48px; height: 48px; display: grid; place-items: center; font-size: 1.5rem; border-radius: 14px; background: linear-gradient(135deg, rgba(99,102,241,.25), rgba(139,92,246,.25)); }
   .name { font-weight: 600; word-break: break-all; }
   .meta { font-size: .82rem; color: var(--muted); margin-top: 2px; }
+  .preview { border-radius: 12px; overflow: hidden; background: #0b1220; }
+  .preview img { display: block; width: 100%; max-height: 320px; object-fit: cover; cursor: zoom-in; }
+  .preview video { display: block; width: 100%; max-height: 360px; background: #000; }
+  .preview audio { display: block; width: 100%; }
+  .preview.audio { padding: 10px; }
+  .preview-err { padding: 14px; text-align: center; color: var(--muted); font-size: .85rem; }
   .actions { display: grid; gap: 10px; }
   .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; border: none; border-radius: 14px; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; box-shadow: 0 6px 16px rgba(99,102,241,.35); transition: transform .12s, filter .2s; }
   .btn:active { transform: scale(.97); filter: brightness(.92); }
@@ -31,16 +40,21 @@
   .btn.danger:active { background: rgba(239,68,68,.15); }
   .btn:disabled { background: #475569; box-shadow: none; opacity: .7; cursor: default; }
   .empty { text-align: center; color: var(--muted); padding: 50px 0; }
-  #overlay { position: fixed; inset: 0; background: rgba(2,6,23,.75); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+  #overlay { position: fixed; inset: 0; background: rgba(2,6,23,.75); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 10; overflow-y: auto; }
   #overlay.open { display: flex; }
   .modal { background: var(--card); border: 1px solid #334155; border-radius: 20px; padding: 20px; width: 100%; max-width: 420px; display: grid; gap: 12px; animation: pop .25s ease; }
   .modal h2 { margin: 0; font-size: 1.15rem; }
   .modal label { font-size: .85rem; color: var(--muted); }
   .modal hr { width: 100%; border: none; border-top: 1px solid #334155; margin: 4px 0; }
+  .box { display: grid; gap: 12px; }
+  .hidden { display: none; }
   input { width: 100%; padding: 12px; border: 1px solid #475569; border-radius: 12px; background: var(--bg); color: var(--text); font-size: 1rem; }
   input:focus { outline: 2px solid var(--accent); border-color: transparent; }
   input[type=file]::file-selector-button { margin-right: 10px; padding: 8px 12px; border: none; border-radius: 10px; background: var(--card2); color: var(--text); cursor: pointer; }
   #status { min-height: 1.3em; font-size: .9rem; text-align: center; color: var(--text); }
+  #lightbox { position: fixed; inset: 0; z-index: 40; background: rgba(2,6,23,.95); display: none; align-items: center; justify-content: center; padding: 12px; }
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 100%; max-height: 100%; border-radius: 10px; }
 </style>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <meta property="og:title" content="Partage">
@@ -78,23 +92,38 @@
 <div id="loader"></div>
 <header>
   <h1>📁 Fichiers partagés</h1>
-  <button id="gear" title="Réglages">⚙️</button>
+  <div class="head-right">
+    <span class="badge" id="adminBadge">Admin</span>
+    <button id="gear" title="Réglages">⚙️</button>
+  </div>
 </header>
 
 <main id="list"></main>
 
+<div id="lightbox"><img id="lightboxImg" alt=""></div>
+
 <div id="overlay">
   <div class="modal">
-    <h2>Réglages (propriétaire)</h2>
-    <label for="token">Token GitHub (classic, scope « repo »)</label>
-    <input type="password" id="token" placeholder="ghp_...">
-    <button class="btn secondary" id="saveToken">Enregistrer le token</button>
-    <hr>
-    <label for="fileInput">Fichier à partager</label>
-    <input type="file" id="fileInput">
-    <button class="btn" id="uploadBtn">Envoyer sur GitHub</button>
-    <div id="status"></div>
-    <button class="btn secondary" id="closeModal">Fermer</button>
+    <!-- Étape 1 : connexion (token non enregistré) -->
+    <div class="box" id="loginBox">
+      <h2>🔐 Connexion propriétaire</h2>
+      <label for="token">Token GitHub (fine-grained ou classic)</label>
+      <input type="password" id="token" placeholder="github_pat_..." autocomplete="off">
+      <button class="btn" id="saveToken">Se connecter</button>
+      <button class="btn secondary" id="closeLogin">Annuler</button>
+    </div>
+
+    <!-- Étape 2 : plateforme d'ajout (token enregistré) -->
+    <div class="box hidden" id="adminBox">
+      <h2>⚙️ Mode admin</h2>
+      <label for="fileInput">Fichier à partager</label>
+      <input type="file" id="fileInput">
+      <button class="btn" id="uploadBtn">⬆️ Envoyer sur GitHub</button>
+      <div id="status"></div>
+      <hr>
+      <button class="btn secondary" id="closeAdmin">Fermer</button>
+      <button class="btn danger" id="logoutBtn">🚪 Se déconnecter</button>
+    </div>
   </div>
 </div>
 
@@ -176,6 +205,46 @@ async function loadList() {
   }
 }
 
+// Construit l'aperçu (miniature, vidéo ou audio) selon le type de fichier
+function buildPreview(it) {
+  const cat = categoryOf(it.name);
+  const url = RAW + encPath(it.path) + "?v=" + encodeURIComponent(it.date);
+  const box = document.createElement("div");
+  box.className = "preview" + (cat === "audio" ? " audio" : "");
+
+  const fail = () => {
+    box.innerHTML = '<div class="preview-err">Aperçu indisponible sur cet appareil. Utilise le bouton Télécharger.</div>';
+  };
+
+  if (cat === "images") {
+    const img = document.createElement("img");
+    img.loading = "lazy";
+    img.alt = it.name;
+    img.src = url;
+    img.onerror = fail;
+    img.onclick = () => openLightbox(url);
+    box.appendChild(img);
+  } else if (cat === "video") {
+    const v = document.createElement("video");
+    v.controls = true;
+    v.preload = "metadata";
+    v.playsInline = true;
+    v.src = url;
+    v.onerror = fail;
+    box.appendChild(v);
+  } else if (cat === "audio") {
+    const a = document.createElement("audio");
+    a.controls = true;
+    a.preload = "metadata";
+    a.src = url;
+    a.onerror = fail;
+    box.appendChild(a);
+  } else {
+    return null;
+  }
+  return box;
+}
+
 function render(items) {
   const list = $("list");
   list.innerHTML = "";
@@ -199,11 +268,22 @@ function render(items) {
         <button class="btn dl">⬇️ Télécharger</button>
         ${owner ? '<button class="btn danger del">🗑️ Supprimer</button>' : ""}
       </div>`;
+    const preview = buildPreview(it);
+    if (preview) card.insertBefore(preview, card.querySelector(".actions"));
     card.querySelector(".dl").onclick = () => download(it);
     if (owner) card.querySelector(".del").onclick = () => removeFile(it);
     list.appendChild(card);
   });
 }
+
+function openLightbox(url) {
+  $("lightboxImg").src = url;
+  $("lightbox").classList.add("open");
+}
+$("lightbox").onclick = () => {
+  $("lightbox").classList.remove("open");
+  $("lightboxImg").src = "";
+};
 
 async function download(it) {
   busy(true);
@@ -288,7 +368,7 @@ async function updateIndex(change, message) {
 }
 
 async function upload() {
-  if (!getToken()) return setStatus("⚠️ Enregistre d'abord ton token.");
+  if (!getToken()) return setStatus("⚠️ Connecte-toi d'abord.");
   const file = $("fileInput").files[0];
   if (!file) return setStatus("⚠️ Choisis un fichier.");
 
@@ -332,7 +412,6 @@ async function removeFile(it) {
   try {
     const sha = await getSha(it.path);
     if (sha) await deleteFile(it.path, sha, `Suppression ${it.name}`);
-
     await updateIndex(items => items.filter(i => i.path !== it.path), `Index : suppression ${it.name}`);
   } catch (e) {
     alert("Suppression impossible : " + e.message);
@@ -343,22 +422,47 @@ async function removeFile(it) {
 }
 
 // ---------- Interface ----------
-$("gear").onclick = () => {
-  $("token").placeholder = getToken() ? "Token déjà enregistré (laisse vide pour garder)" : "ghp_...";
+function refreshAdminUI() {
+  const logged = !!getToken();
+  $("adminBadge").classList.toggle("on", logged);
+  $("loginBox").classList.toggle("hidden", logged);
+  $("adminBox").classList.toggle("hidden", !logged);
+}
+
+function openModal() {
   setStatus("");
+  $("token").value = "";
+  refreshAdminUI();
   $("overlay").classList.add("open");
-};
-$("closeModal").onclick = () => $("overlay").classList.remove("open");
+}
+function closeModal() {
+  $("overlay").classList.remove("open");
+}
+
+$("gear").onclick = openModal;
+$("closeLogin").onclick = closeModal;
+$("closeAdmin").onclick = closeModal;
+
 $("saveToken").onclick = () => {
   const t = $("token").value.trim();
-  if (!t) return setStatus("⚠️ Token vide.");
+  if (!t) return;
   localStorage.setItem("ghToken", t);
   $("token").value = "";
-  setStatus("✅ Token enregistré sur cet appareil.");
+  refreshAdminUI();
   loadList();
 };
+
+$("logoutBtn").onclick = () => {
+  localStorage.removeItem("ghToken");
+  setStatus("");
+  refreshAdminUI();
+  closeModal();
+  loadList();
+};
+
 $("uploadBtn").onclick = upload;
 
+refreshAdminUI();
 loadList();
 </script>
 <!-- mastercode:modules:start -->
