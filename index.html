@@ -232,11 +232,12 @@ function gh(urlPath, opts = {}) {
       "Accept": "application/vnd.github+json",
       "Content-Type": "application/json",
     },
+    cache: "no-store",
   });
 }
 
 async function getSha(path) {
-  const r = await gh(encPath(path) + "?ref=" + BRANCH);
+  const r = await gh(encPath(path) + "?ref=" + BRANCH + "&t=" + Date.now());
   if (r.status === 404) return null;
   if (!r.ok) throw new Error("GitHub " + r.status);
   return (await r.json()).sha;
@@ -261,11 +262,29 @@ async function deleteFile(path, sha, message) {
 }
 
 async function readIndex() {
-  const r = await gh(encPath(INDEX) + "?ref=" + BRANCH);
+  const r = await gh(encPath(INDEX) + "?ref=" + BRANCH + "&t=" + Date.now());
   if (r.status === 404) return { items: [], sha: null };
   if (!r.ok) throw new Error("GitHub " + r.status);
   const j = await r.json();
   return { items: JSON.parse(b64ToUtf8(j.content)), sha: j.sha };
+}
+
+// Relit l'index à chaque tentative et réessaie si GitHub signale un conflit de version
+async function updateIndex(change, message) {
+  let lastErr;
+  for (let i = 0; i < 4; i++) {
+    try {
+      const idx = await readIndex();
+      const items = change(idx.items);
+      await putFile(INDEX, utf8ToB64(JSON.stringify(items, null, 2)), message, idx.sha);
+      return;
+    } catch (e) {
+      lastErr = e;
+      if (!/does not match|409|sha/i.test(e.message)) throw e;
+      await new Promise(r => setTimeout(r, 1500));
+    }
+  }
+  throw lastErr;
 }
 
 async function upload() {
@@ -288,10 +307,11 @@ async function upload() {
     await putFile(path, b64, `Ajout ${file.name}`, sha);
 
     setStatus("Mise à jour de la liste…");
-    const idx = await readIndex();
-    const items = idx.items.filter(i => i.path !== path);
-    items.push({ name: file.name, path, size: file.size, date: new Date().toISOString() });
-    await putFile(INDEX, utf8ToB64(JSON.stringify(items, null, 2)), `Index : ${file.name}`, idx.sha);
+    await updateIndex(items => {
+      const out = items.filter(i => i.path !== path);
+      out.push({ name: file.name, path, size: file.size, date: new Date().toISOString() });
+      return out;
+    }, `Index : ${file.name}`);
 
     setStatus("✅ Fichier publié !");
     $("fileInput").value = "";
@@ -313,9 +333,7 @@ async function removeFile(it) {
     const sha = await getSha(it.path);
     if (sha) await deleteFile(it.path, sha, `Suppression ${it.name}`);
 
-    const idx = await readIndex();
-    const items = idx.items.filter(i => i.path !== it.path);
-    await putFile(INDEX, utf8ToB64(JSON.stringify(items, null, 2)), `Index : suppression ${it.name}`, idx.sha);
+    await updateIndex(items => items.filter(i => i.path !== it.path), `Index : suppression ${it.name}`);
   } catch (e) {
     alert("Suppression impossible : " + e.message);
   } finally {
